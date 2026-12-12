@@ -128,7 +128,7 @@ imgtopdf-helper build \
 新增一种语言：在 `Lang` 加一个 case、在 `STRINGS` 加一份字典、再补 `lang.*`
 两个语言名即可，其它代码不用动。
 
-需要说明：清单「文件名 / 包内路径」列里出现的中文（例如 `相冊/2024/IMG_001.jpg`）
+需要说明：清单「文件名 / 包内路径」列里出现的中文（例如 `photos/IMG_0001.jpg`）
 是压缩包里的真实路径，属于用户数据而非界面文案，因此不会被翻译——否则「复制路径」
 会找不到文件、页序也会对不上。
 
@@ -303,7 +303,7 @@ To add a language: add one case to `Lang`, one dictionary to `STRINGS`, and the
 matching `lang.*` display names. No other code changes are needed.
 
 Note: Chinese text inside the "Location / path in archive" column (for example
-`相冊/2024/IMG_001.jpg`) is a real archive path — user data, not UI copy — so it
+`photos/IMG_0001.jpg`) is a real archive path — user data, not UI copy — so it
 is deliberately not translated. Translating it would break "Copy Path" and
 desynchronise page order from the source files.
 
