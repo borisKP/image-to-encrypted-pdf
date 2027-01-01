@@ -1,5 +1,9 @@
 # ImageToSecurePDF
 
+> **📢 本仓库已停止更新（EOL）。** 最终版本 **v3.0.0**（2027-01-01）为终版，Releases 与文档永久保留。
+> 后续全部更新请移步合并主线：**[borisKP/ImageToSecurePDF](https://github.com/borisKP/ImageToSecurePDF)**。
+> 终版完整归档（版本时间线、构建复现、遗留问题、产物清单）见 **[docs/FINAL.md](docs/FINAL.md)**。
+
 把图片、文件夹或加密压缩包里的图片合成为一个轻量 PDF，可选 AES-256 打开密码。
 这是 `ImageToPDF_Studio` 与 `image-to-encrypted-pdf` 的合并版，采用一个共享 Go 引擎和两个桌面入口。
 

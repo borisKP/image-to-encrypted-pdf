@@ -1,5 +1,7 @@
 # 当前状态与待办
 
+> **⛔ 本文档已定格于 v3.0.0（终版）。** 本仓库停止更新，后续开发移至 [borisKP/ImageToSecurePDF](https://github.com/borisKP/ImageToSecurePDF)。下文「未完成/下一步」清单不再执行，仅作历史记录；终版全貌见 [FINAL.md](FINAL.md)。
+
 固定日期：2027-01-01 21:20 GMT+8。
 
 > **更换智能体后请先读 [CONVERSATION.md](CONVERSATION.md)**（对话全流程交接），本文只讲当前状态与待办。
