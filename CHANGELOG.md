@@ -1,140 +1,64 @@
 # Changelog
 
-All notable changes to this project are documented here. The format is based on
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). The authoritative
-version string lives in [`VERSION`](VERSION).
+## [3.0.0] - 2027-01-01
 
-## [2.3.1] - 2026-11-08
+自 2.3.1 起的重构版正式发布：全新多选预览交互、页面模式体系与并行加速。
 
 ### Fixed
-- **Language leakage.** Switching the interface to English could still leave
-  Chinese behind: the generated output name was hard-coded to
-  a hard-coded localized output suffix, the log pane stored already-rendered Chinese lines, the
-  status line / About panel / completion row / fallback errors contained
-  literal Chinese, and the Go helper emitted all progress and error text in
-  Chinese. An English interface now contains no Chinese characters at all,
-  including the language picker labels.
-- **Queued jobs stuck in "Waiting".** `addJob` never woke the scheduler, so a
-  job appended after "Start Queue" stayed pending until Start Queue was pressed
-  again. The queue now stays in started mode and picks up late jobs at once.
-- Two processes could target the same output path when a job was queued while
-  another was already running. Enqueued output names are now made unique
-  (`_2`, `_3`, ...) and the report path follows suit.
-- `make fmt-check` silently passed when `gofmt` was not on `PATH`. The Makefile
-  now resolves the Go toolchain the same way as the build script (vendored SDK
-  in the parent workspace, else `PATH`) and fails loudly when it is absent.
 
-### Added
-- Table-driven localization with a single dictionary source. `Lang.allCases`
-  drives the picker, the saved preference, and the `--lang` value handed to the
-  helper. Adding a language takes one enum case and one dictionary — no other
-  code changes.
-- The Go helper now emits language-neutral `{key, args}` events. The UI renders
-  them and re-renders the entire log history on a language switch, so even
-  past engine messages change language. Templates use numbered `{0}`
-  placeholders so future languages can reorder arguments freely.
-- Generated output and report suffixes follow the interface language
-  (localized suffixes such as `_encrypted` / `_error_report.log`) and
-  refresh on a language switch, but never overwrite a name the user typed.
-- The on-disk diagnostic report is written in the interface language.
-- **Three ways to enqueue a job at any time**: the primary button becomes
-  "Add to Queue" while a conversion runs, the queue window has a permanent
-  "Add Current Job" button, and enqueuing opens the queue window for feedback.
-- Hidden self-tests `IMGTOPDF_I18NTEST` / `IMGTOPDF_QUEUETEST` plus
-  `.build/test_v231.py`, covering engine events, full UI re-localization,
-  English reports, and late job scheduling.
+- 修复加密 PDF 中文档标题与书签标题保持明文的问题：字典字符串扫描遇到 `<<` 分隔符时会把第一个字符串整段跳过，现在所有字典字符串（标题、书签、Producer/Creator、创建时间）都与内容流一起使用 AES-256 加密。
+- 修复 pypdf 等读取器无法显示文档标题的问题：`/Info` 引用同时写入 trailer 与 catalog。
+- 引擎版本常量与 `VERSION`、App bundle 版本统一为 3.0.0。
+- 回归测试加强：新增 UTF-16BE 标题明文与书签明文两项泄漏断言。
 
-### Changed
-- Version is now 2.3.1; `VERSION` remains the single source of truth and is
-  validated against both compiled constants at build time.
+### Improved
 
-## [2.3.0] - 2026-11-07
+- 提升默认并行度，并对已经满足长边和体积限制的 JPEG 免重编码，加快批量生成。
+- 修正 macOS 版本徽标宽度，恢复 AppIcon 与 Finder 本地化名称。
+- 图片清单支持双击打开独立大图预览。
+- 增加当前图片和全部图片左转/右转 90°，旋转结果会写入 PDF。
+- macOS 默认页面模式改为按原图 DPI/尺寸生成，不再默认跟随压缩后的像素尺寸。
+
+### Verification
+
+- `go test ./...`、`go vet ./...` 全部通过；Swift 类型检查通过（仅已知弃用警告）。
+- 端到端自测 `SELFTEST PASS`；pypdf 独立回读：错误密码拒绝，正确密码可读 4 页、标题「加密测试」与 4 条书签。
+
+## [3.0.0-alpha.2] - 2026-12-31
 
 ### Fixed
-- A real-world crash on `Yeha (예하) - Pure.rar`: one JPEG's entropy stream was
-  short by about one MCU row. Go's strict `image/jpeg` rejected the trailing
-  `FF D9` with `invalid JPEG format: missing 0xff00 sequence`, while libjpeg
-  based viewers displayed the photo fine. The error message wrongly blamed
-  HEIC/HEIF. A truncated JPEG is now repaired by inserting neutral bytes before
-  EOI and kept in the PDF; if repair still fails, only that page is skipped
-  instead of aborting all 212 pages.
-- Error messages are now classified (unsupported format / incomplete JPEG /
-  damaged PNG or WebP / decryption failure) instead of a single misleading hint.
-- Selecting an encrypted archive no longer fires a premature password-less
-  list request that produced a bogus "password required" log line.
+
+- 修复 EXIF 方向 7 在非正方形图片上坐标错误并可能崩溃的问题。
+- 修复透明 PNG 合成时颜色被重复乘 alpha 的问题，统一以白底输出。
+- 修复 Windows 前端倒序实际按文本排序、切换来源后仍显示旧清单的问题。
+- 修复缩略图收到非正长边参数时的异常路径。
+- PDF 改为 PDF 2.0，中文标题和文件名书签使用 UTF-16BE，密码保护时元数据与书签也会加密。
+- 输出文件改为临时文件写完后原子替换，避免失败任务留下半个 PDF。
+- 权限复选框全部关闭时不再被引擎强制恢复为全部允许。
+
+### Verification
+
+- `go test ./...` 全部通过。
+- 端到端验证加密 ZIP → AES-256 PDF，`pdfinfo` 可用正确密码打开并识别 6 页、PDF 2.0 和 AES-256，错误密码被拒绝。
+
+## [3.0.0-alpha.1] - 2026-11-21
 
 ### Added
-- Version badge in the main window and a proper About panel showing version
-  `2.3.0` and `Developer: aibanana`.
-- Draggable log pane (48–320 pt, double-click to reset) with colour-coded
-  status: green success, red failure, orange skipped/repaired.
-- Optional diagnostic report written next to the output PDF when a job fails
-  or pages are skipped. Never written on a clean run; never contains passwords.
-- Tooltip on the long-edge field explaining what it does and how to choose a
-  value for photos versus documents with fine print.
-- **Task queue window**: enqueue several independent jobs and run them in
-  parallel (1–4 at once), each with its own progress, output and failure state.
-- GitHub-ready repository layout: README (English), LICENSE, CHANGELOG,
-  CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue/PR templates, CI workflow,
-  Makefile and test documentation.
-- Eight self-contained Go tests (`imgtopdf/engine_test.go`) covering natural
-  sorting, JPEG tail repair, error classification, size budgets, the
-  no-password-in-report guarantee, and an end-to-end "one bad photo only skips
-  its own page" job.
-- macOS CI (`ci.yml`) runs version checks, `gofmt`, `go vet`, engine tests, a
-  Universal 2 build, architecture/signature/bundle-version verification, and
-  uploads the DMG/ZIP as artifacts.
-- Single source of truth for the version: `VERSION` is validated against the
-  compiled Swift/Go constants and injected into `Info.plist` at build time.
 
-### Changed / Performance
-- Image decoding, scaling and encoding now run in a bounded worker pool while
-  archive entries are still read sequentially (RAR/7z readers are stateful).
-  Results are stored by index, so PDF page order is preserved exactly.
-- `encodeTarget` learns the quality that satisfied the previous image, cutting
-  a 6–7 step binary search to 1–2 encodes for typical batches.
-- Transparency is flattened onto the scaled image instead of allocating a
-  full-resolution RGBA copy (~96 MB for a 4000×6000 photo) per page.
-- Real-world benchmark, 212 photos / 2.8 GB RAR / target 20 MB on Apple M4:
-  **150.2 s with 1 worker → 44.1 s with 4 workers (3.4× faster)**, 18.8 MB,
-  212 pages, one truncated JPEG repaired.
-- `build_macos.sh` is now location-independent: it resolves sources relative to
-  itself and accepts `IMGTOPDF_ROOT` / `IMGTOPDF_OUT`, so a fresh GitHub clone
-  builds with a plain `make build` and no hard-coded workspace path.
-- The abandoned v1 browser UI (`web.go`, `ui.html`, old build script, duplicate
-  LICENSE and stale `Info.plist`) was moved to `legacy/browser-ui/` and is no
-  longer compiled. `main.go` prints usage instead of starting an HTTP server
-  when launched without a subcommand. Removing `net/http` also shrank the
-  helper binary and the installers by roughly 1.5 MB.
-- The ZIP now contains an ASCII bundle name (`ImageToEncryptedPDF.app`) so
-  Windows and third-party unarchivers do not mangle it; Finder still shows the
-  Chinese name via `CFBundleDisplayName`. The DMG keeps the Chinese name.
+- 新项目骨架：共享 Go 引擎、macOS SwiftUI 原型、Windows PySide6 前端骨架、统一配置契约与消息表。
+- 引擎合入 DPI/纸张页面模式、文件名书签、PDF 元数据、所有者密码与权限位、无损嵌入模式、取消协议。
+- 统一 JSON 行协议新增 `cancel` 与 `version`。
+- macOS 原型可直接打开加密 ZIP / 7z / RAR，设置目标体积与 PDF 密码并生成 PDF。
 
-## [2.2.0] - 2026-11-07
+### First usable desktop revision
 
-- Drag-to-reorder image list with top/up/down/bottom buttons and a full context
-  menu; list order is the PDF page order, and removed images are skipped.
-- Draggable splitter between list and preview; bilingual (English / Simplified Chinese) UI;
-  light/dark/system appearance switch; show-password toggles.
-- Quality slider with six named grades instead of a number field.
-- PDF pages now follow each image's aspect ratio with zero margins (`fit`),
-  replacing the old A4-with-white-borders default.
+- Windows/Linux PySide6 前端升级为可用界面，支持来源选择、预览、拖拽排序、页面/压缩/权限设置、诊断报告、明暗主题和中英切换。
+- `engine_client.py` 支持内置 helper、`IMGTOPDF_HELPER` 和 PATH 查找，取消与 JSON 行协议保持和 macOS 一致。
+- 增加 Windows PyInstaller spec、PowerShell/BAT 打包脚本、跨平台 helper 构建脚本和 GitHub Actions 基础工作流。
+- 引擎支持单张图片作为输入，不再要求先建立临时文件夹。
 
-## [2.1.0] - 2026-11-07
+### Notes
 
-- Image preview can be switched off completely (no decoding, no temp files)
-  while location information stays available. State is persisted.
-- Verified Universal 2 binaries (`x86_64` + `arm64`), native on Apple Silicon.
-
-## [2.0.0] - 2026-11-07
-
-- First fully native macOS AppKit application (no browser, no local HTTP
-  server, no network).
-- Direct reading of encrypted 7z / ZIP / RAR (including RAR5 and header
-  encryption), image preview and per-image path/location information.
-
-## [1.0.0] - 2026-11-06
-
-- Initial cross-platform browser-UI prototype (Windows EXE and macOS app),
-  Go engine with AES-256 PDF encryption and size-targeted JPEG compression.
+- 第一版仅支持 AES-256；RC4/AES-128 暂不提供。
+- Windows 前端尚未打包 EXE。
+- 加密 PDF 在微信内置预览中的兼容性仍需真实场景回归。
